@@ -1,0 +1,11 @@
+.DS_Store
+*.xcuserstate
+xcuserdata/
+*.xcodeproj/
+.build/
+build/
+*.ipa
+*.p12
+*.pem
+*.age
+*.xcresult

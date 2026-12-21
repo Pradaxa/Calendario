@@ -11,6 +11,7 @@ struct SummaryView: View {
     let backupPaste: (String) -> String?
     let holidayEdit: (String) -> Void
     @State private var yearScope = false
+    @State private var showHolidays = false
     @State private var backupText = ""
     @State private var backupProblem: String?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -41,9 +42,10 @@ struct SummaryView: View {
             }
             Section {
                 Toggle(isOn: $darkMode) { Label("Modo oscuro", systemImage: "moon") }
-                    .accessibilityIdentifier("dark-mode")
+                    .toggleStyle(.switch).tint(.green).accessibilityIdentifier("dark-mode")
                 if payload != nil {
-                    holidayDisclosure
+                    holidayHeader
+                    if showHolidays { holidayRows }
                     cycleDisclosure
                 }
             }
@@ -140,31 +142,35 @@ struct SummaryView: View {
         }.padding(.vertical, 3)
     }
 
-    private var holidayDisclosure: some View {
-        DisclosureGroup {
-            if holidayCount > 4 { Label("Has asignado más de 4 festivos.", systemImage: "exclamationmark.circle").foregroundStyle(.orange) }
-            ForEach(holidays) { item in
-                Button { holidayEdit(item.date) } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.holiday ?? "Festivo").font(.subheadline).foregroundStyle(.primary)
-                            Text("\(item.day) \(monthNames[item.month - 1].prefix(3).lowercased())").font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text(item.shift.code == .unknown ? "Sin asignar" : item.shift.code.short).font(.caption).foregroundStyle(.secondary)
-                    }
-                }.accessibilityIdentifier("holiday-\(item.date)")
-            }
-            Text("No incluye los dos festivos municipales.").font(.caption).foregroundStyle(.secondary)
-            Link("BOE", destination: URL(string: "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-21254")!)
-            Link("Diario Oficial de Galicia", destination: URL(string: "https://www.xunta.gal/dog/Publicados/2026/20260702/AnuncioG0767-250626-0001_es.html")!)
+    private var holidayHeader: some View {
+        Button {
+            withAnimation(.smooth(duration: 0.2)) { showHolidays.toggle() }
         } label: {
             HStack {
                 row("Festivos trabajados", subtitle: "Galicia · \(holidays.count) fechas", icon: "calendar.badge.checkmark")
                 Spacer()
-                Text("\(holidayCount) / 4").font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(holidayCount > 4 ? Color.orange : .secondary)
-            }
-        }.accessibilityIdentifier("holidays")
+                Text("\(holidayCount) / 4").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(holidayCount > 4 ? Color.orange : .secondary)
+                Image(systemName: showHolidays ? "chevron.down" : "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("holidays")
+    }
+    @ViewBuilder private var holidayRows: some View {
+        if holidayCount > 4 { Label("Has asignado más de 4 festivos.", systemImage: "exclamationmark.circle").foregroundStyle(.orange) }
+        ForEach(holidays) { item in
+            Button { holidayEdit(item.date) } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.holiday ?? "Festivo").font(.subheadline).foregroundStyle(.primary)
+                        Text("\(item.day) \(monthNames[item.month - 1].prefix(3).lowercased())").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text(item.shift.code == .unknown ? "Sin asignar" : item.shift.code.short).font(.caption).foregroundStyle(.secondary)
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityIdentifier("holiday-\(item.date)")
+        }
+        Text("No incluye los dos festivos municipales.").font(.caption).foregroundStyle(.secondary)
+        Link("BOE", destination: URL(string: "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-21254")!)
+        Link("Diario Oficial de Galicia", destination: URL(string: "https://www.xunta.gal/dog/Publicados/2026/20260702/AnuncioG0767-250626-0001_es.html")!)
     }
 
     private var cycleDisclosure: some View {

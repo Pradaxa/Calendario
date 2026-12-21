@@ -110,6 +110,7 @@ struct CalendarView: View {
             .buttonBorderShape(.circle)
             .controlSize(.regular)
             .disabled(!(1...12).contains(month + delta))
+            .opacity((1...12).contains(month + delta) ? 1 : 0.45)
             .accessibilityLabel(text)
             .accessibilityIdentifier(delta < 0 ? "month-back" : "month-forward")
     }
@@ -280,6 +281,9 @@ struct DaySheet: View {
                                 HStack(spacing: 8) {
                                     Image(systemName: mode == .holiday && day.shift.code == code ? "checkmark.circle.fill" : code.symbol)
                                         .foregroundStyle(code == .unknown ? Color.secondary : Color.primary)
+                                        .overlay(alignment: .bottomTrailing) {
+                                            if code != .unknown { Circle().fill(code.color).frame(width: 6, height: 6).offset(x: 2, y: 1) }
+                                        }
                                         .font(.callout.weight(.medium))
                                         .frame(width: 20)
                                     VStack(alignment: .leading, spacing: 3) {
@@ -294,7 +298,7 @@ struct DaySheet: View {
                                 .frame(maxWidth: .infinity, minHeight: 43, alignment: .leading)
                             }
                             .buttonStyle(.glass)
-                            .tint(code == .unknown ? nil : code.color.opacity(0.53))
+                            .tint(Color.primary)
                             .accessibilityIdentifier("shift-\(code.rawValue)")
                         }
                     }

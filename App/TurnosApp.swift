@@ -125,12 +125,19 @@ enum ImportSelection: Identifiable {
 
 @main struct TurnosApp: App {
     @StateObject private var store = RosterStore()
-    var body: some Scene { WindowGroup { RootView().environmentObject(store) } }
+    @AppStorage("turnos-theme") private var dark = "system"
+    var body: some Scene {
+        WindowGroup {
+            RootView(dark: $dark)
+                .environmentObject(store)
+                .preferredColorScheme(dark == "system" ? nil : dark == "dark" ? .dark : .light)
+        }
+    }
 }
 
 struct RootView: View {
     @EnvironmentObject private var store: RosterStore
-    @AppStorage("turnos-theme") private var dark = "system"
+    @Binding var dark: String
     @AppStorage("turnos-team") private var showTeam = false
     @State private var destination = Destination.calendar
     @State private var month: Int = {
@@ -193,7 +200,6 @@ struct RootView: View {
             }
         }
         .tint(Color.accentColor)
-        .preferredColorScheme(dark == "system" ? nil : dark == "dark" ? .dark : .light)
         .sheet(item: $day) { selection in
             if let item = store.payload?.days.first(where: { $0.date == selection.date }) {
                 DaySheet(day: item, mode: selection.mode, showTeam: showTeam) { code in

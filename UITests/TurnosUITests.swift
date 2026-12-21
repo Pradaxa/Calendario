@@ -41,20 +41,30 @@ final class TurnosUITests: XCTestCase {
         XCTAssertTrue(holidays.exists)
         holidays.tap()
         let first = app.buttons["holiday-2027-01-01"]
-        for _ in 0..<3 where !first.isHittable { app.swipeUp() }
-        XCTAssertTrue(first.exists)
+        if !first.isHittable {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.76))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.54))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+        XCTAssertTrue(first.waitForExistence(timeout: 5), app.debugDescription)
         first.tap()
         XCTAssertTrue(app.buttons["shift-W"].waitForExistence(timeout: 8))
+        snapshot("07-Festivos")
         app.buttons["shift-W"].tap()
-        XCTAssertTrue(app.staticTexts["Trabajo"].waitForExistence(timeout: 5))
+        let worked = first.staticTexts["Trabajo"]
+        XCTAssertTrue(worked.waitForExistence(timeout: 5) || first.label.contains("Trabajo"))
     }
     func testDarkModeAndExportEntry() {
         let app = start()
         switchToSummary(app)
-        let dark = app.descendants(matching: .any).matching(identifier: "dark-mode").firstMatch
+        let dark = app.switches["dark-mode"]
         for _ in 0..<3 where !dark.isHittable { app.swipeUp() }
         XCTAssertTrue(dark.exists)
-        dark.tap()
+        if (dark.value as? String) == "0" {
+            dark.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        }
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "1"), object: dark)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 6), .completed)
         let export = app.buttons["export-calendar"]
         for _ in 0..<3 where !export.isHittable { app.swipeUp() }
         XCTAssertTrue(export.exists)
